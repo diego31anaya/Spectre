@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:spectre/constants/app_sizes.dart';
+import 'dart:async';
+
+import 'package:provider/provider.dart';
+import 'package:spectre/services/sound_effects.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String text;
@@ -12,7 +16,10 @@ class PrimaryButton extends StatelessWidget {
       width: double.infinity,
       height: 56,
       child: FilledButton(
-        onPressed: onPressed,
+        onPressed: () {
+          unawaited(context.read<SoundEffects>().playButtonPress());
+          onPressed();
+        },
         child: Text(
           text,
           style: TextStyle(fontSize: AppFontSizes.title),

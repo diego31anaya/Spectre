@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:spectre/components/button_sound.dart';
 import 'package:spectre/constants/app_sizes.dart';
 
 class PhotoReviewButton extends StatelessWidget {
@@ -21,7 +22,7 @@ class PhotoReviewButton extends StatelessWidget {
       width: double.infinity,
       height: 56,
       child: FilledButton(
-        onPressed: onPressed,
+        onPressed: withButtonSound(context, onPressed),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: AppSpacing.md,

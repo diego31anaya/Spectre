@@ -25,10 +25,10 @@ class StartPage extends StatefulWidget {
 class _StartPageState extends State<StartPage> {
   int _currentIndex = 0;
 
- List<Widget> get pages => [
-  HomePage(onOpenCamera: _openCamera),
-  CollectionPage(),
-];
+  List<Widget> get pages => [
+    HomePage(onOpenCamera: _openCamera),
+    CollectionPage(),
+  ];
 
   void _showCollection() {
     setState(() => _currentIndex = 1);

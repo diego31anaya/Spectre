@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
@@ -50,6 +51,93 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
 
   bool _isAppActive = true;
 
+  final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _ghostFoundPlayer = AudioPlayer();
+
+  Future<void> _audioQueue = Future<void>.value();
+  int _audioRequest = 0;
+  bool _audioDisposed = false;
+
+  String _soundForPhase(EncounterPhase phase) {
+    return switch (phase) {
+      EncounterPhase.searching => 'sounds/Stage1.wav',
+      EncounterPhase.approaching => 'sounds/Stage2.wav',
+      EncounterPhase.nearby => 'sounds/Stage3.wav',
+    };
+  }
+
+  Future<void> _syncScanningAudio() async {
+    final request = ++_audioRequest;
+
+    _audioQueue = _audioQueue.then((_) async {
+      if (_audioDisposed || request != _audioRequest) return;
+
+      try {
+        await _player.stop();
+        await _ghostFoundPlayer.stop();
+
+        if (_audioDisposed || request != _audioRequest) return;
+
+        final shouldPlay =
+            mounted &&
+            _isAppActive &&
+            !isCapturing &&
+            capturedPhoto == null &&
+            _signalTimer?.isActive == true &&
+            cameraController?.value.isInitialized == true;
+
+        if (!shouldPlay) return;
+
+        await _player.setAudioContext(
+          AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers)
+              .build(),
+        );
+
+        await _player.setReleaseMode(ReleaseMode.loop);
+
+        if (_audioDisposed || request != _audioRequest) return;
+
+        await _player.play(AssetSource(_soundForPhase(_phase)));
+      } catch (_) {}
+    });
+
+    return _audioQueue;
+  }
+
+  Future<void> _playGhostFoundSound() {
+    final request = ++_audioRequest;
+
+    _audioQueue = _audioQueue.then((_) async {
+      if (_audioDisposed ||
+          request != _audioRequest ||
+          !mounted ||
+          !_isAppActive ||
+          capturedPhoto == null) {
+        return;
+      }
+
+      try {
+        await _ghostFoundPlayer.setAudioContext(
+          AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers)
+              .build(),
+        );
+        await _ghostFoundPlayer.setReleaseMode(ReleaseMode.stop);
+
+        if (_audioDisposed ||
+            request != _audioRequest ||
+            !mounted ||
+            !_isAppActive ||
+            capturedPhoto == null) {
+          return;
+        }
+
+        await _ghostFoundPlayer.play(AssetSource('sounds/GhostFound.wav'));
+      } catch (_) {}
+    });
+
+    return _audioQueue;
+  }
+
   String get _signalLabel {
     return switch (_phase) {
       EncounterPhase.searching => 'Low',
@@ -93,6 +181,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         isCapturing ||
         capturedPhoto != null ||
         cameraController?.value.isInitialized != true) {
+      unawaited(_syncScanningAudio());
       return;
     }
 
@@ -107,8 +196,11 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
           capturedPhoto != null ||
           cameraController?.value.isInitialized != true) {
         _signalTimer?.cancel();
+        unawaited(_syncScanningAudio());
         return;
       }
+
+      var phaseChanged = false;
 
       setState(() {
         _phaseTicks++;
@@ -120,6 +212,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
             EncounterPhase.nearby => EncounterPhase.searching,
           };
           _enterPhase(nextPhase);
+          phaseChanged = true;
         }
 
         _signal = switch (_phase) {
@@ -129,7 +222,12 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
           EncounterPhase.nearby => 0.85 + _random.nextDouble() * 0.15,
         };
       });
+
+      if (phaseChanged) {
+        unawaited(_syncScanningAudio());
+      }
     });
+    unawaited(_syncScanningAudio());
   }
 
   void _toggleNightVision() {
@@ -192,6 +290,10 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         _signalTimer?.cancel();
         setState(() => isCapturing = true);
 
+        await _syncScanningAudio();
+
+        if (!mounted || !_isAppActive) return;
+
         final picture = await controller.takePicture();
 
         ghostPhoto = await GhostOverlay.apply(
@@ -204,6 +306,8 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         if (!mounted) return;
 
         setState(() => capturedPhoto = XFile(savedPhoto.path));
+
+        unawaited(_playGhostFoundSound());
 
         await Gal.putImage(savedPhoto.path);
       } on CameraException {
@@ -284,6 +388,25 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
   @override
   void dispose() {
     _signalTimer?.cancel();
+
+    _audioDisposed = true;
+    _audioRequest++;
+
+    unawaited(
+      _audioQueue.then((_) async {
+        try {
+          await _player.dispose();
+        } catch (_) {
+          // Audio cleanup should not produce an unhandled asynchronous error.
+        }
+        try {
+          await _ghostFoundPlayer.dispose();
+        } catch (_) {
+          // Release the effect player independently of the scanning player.
+        }
+      }),
+    );
+
     WidgetsBinding.instance.removeObserver(this);
     cameraController?.dispose();
     super.dispose();
@@ -295,6 +418,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
 
     if (!_isAppActive) {
       _signalTimer?.cancel();
+      unawaited(_syncScanningAudio());
     }
 
     if (state == AppLifecycleState.inactive) {
