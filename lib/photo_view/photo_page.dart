@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:spectre/components/button_sound.dart';
 import 'package:spectre/components/primary_button.dart';
 import 'package:spectre/constants/app_sizes.dart';
 import 'package:share_plus/share_plus.dart';
@@ -17,11 +18,8 @@ class PhotoPage extends StatefulWidget {
 }
 
 class _PhotoPageState extends State<PhotoPage> {
-
   Future<void> _deletePhoto() async {
-
     final repository = context.read<PhotoRepository>();
-
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -34,11 +32,17 @@ class _PhotoPageState extends State<PhotoPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: withButtonSound(
+                dialogContext,
+                () => Navigator.pop(dialogContext, false),
+              ),
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: withButtonSound(
+                dialogContext,
+                () => Navigator.pop(dialogContext, true),
+              ),
               child: const Text('Delete'),
             ),
           ],
@@ -103,7 +107,7 @@ class _PhotoPageState extends State<PhotoPage> {
                             buttonContext.findRenderObject() as RenderBox?;
 
                         try {
-                          await SharePlus.instance.share(
+                          final result = await SharePlus.instance.share(
                             ShareParams(
                               files: [XFile(widget.photo.path)],
                               sharePositionOrigin: box == null
@@ -111,6 +115,17 @@ class _PhotoPageState extends State<PhotoPage> {
                                   : box.localToGlobal(Offset.zero) & box.size,
                             ),
                           );
+
+                          if (!context.mounted) return;
+
+                          if (result.status == ShareResultStatus.success) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Message sent successfully'),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
                         } catch (_) {
                           if (!context.mounted) return;
 
@@ -127,7 +142,7 @@ class _PhotoPageState extends State<PhotoPage> {
                   },
                 ),
                 TextButton(
-                  onPressed: _deletePhoto,
+                  onPressed: withButtonSound(context, _deletePhoto),
                   child: const Text(
                     'Delete',
                     style: TextStyle(

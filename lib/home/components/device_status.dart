@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:spectre/components/button_sound.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:spectre/constants/app_sizes.dart';
 import 'package:spectre/themes/dark_mode.dart';
@@ -73,7 +74,10 @@ class _DeviceStatusState extends State<DeviceStatus>
         backgroundColor: colors.secondary,
         content: Text(
           message,
-          style: TextStyle(fontSize: AppFontSizes.subtitle, color: colors.onPrimary),
+          style: TextStyle(
+            fontSize: AppFontSizes.subtitle,
+            color: colors.onPrimary,
+          ),
         ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 4),
@@ -84,6 +88,7 @@ class _DeviceStatusState extends State<DeviceStatus>
                 label: 'Settings',
                 textColor: colors.onPrimary,
                 onPressed: () async {
+                  playButtonSound(context);
                   await openAppSettings();
                 },
               )
@@ -227,7 +232,7 @@ class _DeviceStatusState extends State<DeviceStatus>
                     cameraRequestInProgress ||
                     _floatingMessageVisible
                 ? null
-                : _onCameraPressed,
+                : withButtonSound(context, _onCameraPressed),
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFF101610),
               side: BorderSide(color: colors.outline),
@@ -274,7 +279,10 @@ class _DeviceStatusState extends State<DeviceStatus>
       children: [
         Text(
           "Device Status",
-          style: TextStyle(fontSize: AppFontSizes.title, color: darkMode.colorScheme.primary),
+          style: TextStyle(
+            fontSize: AppFontSizes.title,
+            color: darkMode.colorScheme.primary,
+          ),
         ),
         Column(children: [statusRow("Camera", cameraPermission)]),
       ],

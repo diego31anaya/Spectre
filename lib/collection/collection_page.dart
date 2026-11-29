@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:spectre/components/button_sound.dart';
 import 'package:spectre/constants/app_sizes.dart';
 import 'package:spectre/photo_view/photo_page.dart';
 import 'package:spectre/services/photo_repository.dart';
@@ -26,11 +27,17 @@ class _CollectionPageState extends State<CollectionPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: withButtonSound(
+                dialogContext,
+                () => Navigator.pop(dialogContext, false),
+              ),
               child: const Text('Cancel'),
             ),
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: withButtonSound(
+                dialogContext,
+                () => Navigator.pop(dialogContext, true),
+              ),
               child: const Text('Delete'),
             ),
           ],
@@ -70,9 +77,9 @@ class _CollectionPageState extends State<CollectionPage> {
           children: [
             Text(collection.loadError!),
             TextButton(
-              onPressed: () {
+              onPressed: withButtonSound(context, () {
                 context.read<PhotoRepository>().loadPhotos();
-              },
+              }),
               child: const Text('Try Again'),
             ),
           ],
@@ -125,15 +132,18 @@ class _CollectionPageState extends State<CollectionPage> {
 
                   return GestureDetector(
                     key: ValueKey(photo.path),
-                    onLongPress: () => _confirmDeletePhoto(photo),
-                    onTap: () {
+                    onLongPress: withButtonSound(
+                      context,
+                      () => _confirmDeletePhoto(photo),
+                    ),
+                    onTap: withButtonSound(context, () {
                       Navigator.push(
                         context,
                         MaterialPageRoute<void>(
                           builder: (_) => PhotoPage(photo: photo),
                         ),
                       );
-                    },
+                    }),
                     child: Image.file(
                       photo,
                       fit: BoxFit.cover,

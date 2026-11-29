@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:spectre/components/button_sound.dart';
 import 'package:spectre/constants/app_sizes.dart';
 
 class CameraButtons extends StatefulWidget {
@@ -8,7 +9,14 @@ class CameraButtons extends StatefulWidget {
   final VoidCallback? onToggleNightVision;
   final VoidCallback? onCaptured;
 
-  const CameraButtons({super.key, required this.isFlashlightOn, required this.isNightVisionOn, required this.onToggleFlashlight, required this.onToggleNightVision, required this.onCaptured});
+  const CameraButtons({
+    super.key,
+    required this.isFlashlightOn,
+    required this.isNightVisionOn,
+    required this.onToggleFlashlight,
+    required this.onToggleNightVision,
+    required this.onCaptured,
+  });
 
   @override
   State<CameraButtons> createState() => _CameraButtonsState();
@@ -18,7 +26,7 @@ class _CameraButtonsState extends State<CameraButtons> {
   Widget _captureButton() {
     final colors = Theme.of(context).colorScheme;
     return IconButton.filled(
-      onPressed: widget.onCaptured,
+      onPressed: withButtonSound(context, widget.onCaptured),
       icon: const Icon(Icons.camera_alt_outlined),
       iconSize: 28,
       style: IconButton.styleFrom(
@@ -32,8 +40,10 @@ class _CameraButtonsState extends State<CameraButtons> {
   Widget _flashlightButton() {
     final colors = Theme.of(context).colorScheme;
     return IconButton.filled(
-      onPressed: widget.onToggleFlashlight,
-      icon: Icon(widget.isFlashlightOn ? Icons.flashlight_on : Icons.flashlight_off),
+      onPressed: withButtonSound(context, widget.onToggleFlashlight),
+      icon: Icon(
+        widget.isFlashlightOn ? Icons.flashlight_on : Icons.flashlight_off,
+      ),
       iconSize: 20,
       style: IconButton.styleFrom(
         backgroundColor: colors.primary,
@@ -46,13 +56,17 @@ class _CameraButtonsState extends State<CameraButtons> {
 
   Widget _nightVisionButton() {
     final colors = Theme.of(context).colorScheme;
-    return IconButton.filled(onPressed: widget.onToggleNightVision, icon: Icon(widget.isNightVisionOn ? Icons.nightlight : Icons.sunny), iconSize: 20,
+    return IconButton.filled(
+      onPressed: withButtonSound(context, widget.onToggleNightVision),
+      icon: Icon(widget.isNightVisionOn ? Icons.nightlight : Icons.sunny),
+      iconSize: 20,
       style: IconButton.styleFrom(
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
         padding: const EdgeInsets.all(AppSpacing.sm),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),);
+      ),
+    );
   }
 
   @override
